@@ -97,7 +97,7 @@ h2{font-size:clamp(30px,7.5vw,48px);font-weight:1000;text-shadow:0 4px 0 rgba(60
   <div class="glass menuCard">
     <button class="btn" id="bPlay">▶ &nbsp;PLAY</button>
     <div class="row" style="margin-top:14px"><button class="btn2" id="bLevels">🗺️ Missions</button><button class="btn2" id="bEndless">♾️ Endless</button><button class="btn2" id="bDaily">📅 Daily</button><button class="btn2" id="bShop">🛒 Shop</button><button class="btn2" id="bTrophy">🏆 Trophy</button><button class="btn2" id="bSound2">🔊 Sound</button></div>
-    <div class="how"><b>◀ ▶</b> switch lane &nbsp;•&nbsp; <b>▲ / Space</b> jump &nbsp;•&nbsp; <b>▼</b> slide<br>Phone: <b>swipe</b> or tap buttons. Near-miss = bonus ⭐. Grab 🧲 🛡️ 🚀 💎<br>Chain coins + near-misses for a <b>COMBO ×5</b> 🔥<br>Hit a glowing <b>▲▲ JUMP PAD</b> to fly! Combo 24 = <b>🔥 FEVER ×2 bonus</b><br>🚐 <b>FOX PATROL van</b> peeche padegi — 9 second bach ke dikhao, +100 bonus!</div>
+    <div class="how"><b>◀ ▶</b> switch lane &nbsp;•&nbsp; <b>▲ / Space</b> jump &nbsp;•&nbsp; <b>▼</b> slide<br>Phone: <b>swipe</b> or tap buttons. Near-miss = bonus ⭐. Grab 🧲 🛡️ 🚀 💎<br>Chain coins + near-misses for a <b>COMBO ×5</b> 🔥<br>Hit a glowing <b>▲▲ JUMP PAD</b> to fly! Combo 24 = <b>🔥 FEVER ×2 bonus</b><br>🚐 <b>FOX PATROL van</b> peeche padegi — 9 second bach ke dikhao, +100 bonus!<br>⭐ Sunehre <b>BONUS GATE</b> ke beech se niklo — bada bonus + combo!</div>
     <div class="chips" id="bestLine"></div>
     <div class="skinrow" id="skins"></div>
   </div>
@@ -163,7 +163,7 @@ function rgba(hex,a){const c=hexRgb(hex);return'rgba('+c[0]+','+c[1]+','+c[2]+',
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 
 /* ---------- save ---------- */
-let save={best:0,bestDist:0,unlocked:1,stars:{},coins:0,skin:0,sound:true,owned:[0],dailyDay:'',dailyBest:0,streak:0,lastDay:'',upg:{magnet:0,boost:0,shield:0,coin:0},ach:{},runs:[],totalCoins:0,escapes:0};
+let save={best:0,bestDist:0,unlocked:1,stars:{},coins:0,skin:0,sound:true,owned:[0],dailyDay:'',dailyBest:0,streak:0,lastDay:'',upg:{magnet:0,boost:0,shield:0,coin:0},ach:{},runs:[],totalCoins:0,escapes:0,gates:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('neonDashFox')||'{}'));}catch(e){}
 if(!Array.isArray(save.owned))save.owned=[0];
 if(!save.owned.includes(save.skin))save.owned.push(save.skin);
@@ -171,7 +171,7 @@ if(!save.upg||typeof save.upg!=='object')save.upg={};
 for(const k of['magnet','boost','shield','coin'])save.upg[k]=Math.max(0,Math.min(3,save.upg[k]|0));
 if(!save.ach||typeof save.ach!=='object')save.ach={};
 if(!Array.isArray(save.runs))save.runs=[];
-save.totalCoins=save.totalCoins|0;save.escapes=save.escapes|0;
+save.totalCoins=save.totalCoins|0;save.escapes=save.escapes|0;save.gates=save.gates|0;
 function persist(){try{localStorage.setItem('neonDashFox',JSON.stringify(save));}catch(e){}}
 
 /* ---------- themes / missions / skins ---------- */
@@ -329,6 +329,7 @@ let dustT=0,stepSide=0,camX=0,camY=0,fovKick=0,timeScale=1,slowT=0,hitStop=0,win
 let buffer={act:'',t:-9},nowT=0,menuT=0;
 let dailyTarget=0,padAir=0,fever=0,shieldCharges=0,lastMile=0;
 let chaseT=0,chaseNext=120,chaseCount=0,caughtByVan=false;
+let gatesRun=0,lastThemeIdx=-1,ghosts=[],ghostT=0;
 const ACH=[
  {id:'first500',ic:'🏃',name:'Pehli Daud',desc:'Ek run me 500m',test:()=>dist>=500},
  {id:'km1',ic:'🚀',name:'Kilometre Fox',desc:'Ek run me 1000m',test:()=>dist>=1000},
@@ -339,7 +340,8 @@ const ACH=[
  {id:'escape1',ic:'🚐',name:'Van Se Bhaaga',desc:'FOX PATROL van se bacho',test:()=>save.escapes>=1},
  {id:'escape5',ic:'👑',name:'Pakadna Mushkil',desc:'5 baar van se bacho',test:()=>save.escapes>=5},
  {id:'mission10',ic:'🏆',name:'Mission Master',desc:'Mission 10 clear karo',test:()=>(save.stars[9]||0)>0},
- {id:'rich',ic:'💰',name:'Ameer Fox',desc:'Bank me 1000 coins jama karo',test:()=>save.coins>=1000}];
+ {id:'rich',ic:'💰',name:'Ameer Fox',desc:'Bank me 1000 coins jama karo',test:()=>save.coins>=1000},
+ {id:'gate10',ic:'⭐',name:'Gate Master',desc:'Kul 10 Bonus Gate paar karo',test:()=>save.gates>=10}];
 function checkAch(){
  for(const a of ACH){if(!save.ach[a.id]&&a.test()){save.ach[a.id]=1;persist();
    toast('🏆 Trophy: '+a.name+'!');floater('🏆 '+a.name,'#fde047');sfx.win();buzz([40,30,40]);confetti();}}
@@ -369,7 +371,7 @@ function theme(){if(mode==='daily')return THEMES[dailyMission().theme];return TH
 function startGame(m,idx){
  mode=m;if(idx!==undefined)missionIdx=idx;
  lane=0;laneX=0;camX=0;py=0;vy=0;sliding=0;dist=0;coins=0;score=0;ents=[];parts=[];floaters=[];
- magnet=0;boost=0;crashed=false;nearCount=0;shake=0;flash=0;fever=0;lastMile=0;chaseT=0;chaseNext=120;chaseCount=0;caughtByVan=false;
+ magnet=0;boost=0;crashed=false;nearCount=0;shake=0;flash=0;fever=0;lastMile=0;chaseT=0;chaseNext=120;chaseCount=0;caughtByVan=false;gatesRun=0;lastThemeIdx=-1;ghosts=[];ghostT=0;
  shield=upgLvl('shield')>=1;shieldCharges=upgLvl('shield')>=3?1:0;
  combo=0;comboT=0;bonusScore=0;gems=0;invuln=0;revived=false;newBest=false;countT=2.1;
  speed=mode==='mission'?MISSIONS[missionIdx].speed:(mode==='daily'?dailyMission().speed:14.5);curSpeed=6;spawnZ=30;timeScale=1;slowT=0;hitStop=0;padAir=0;
@@ -455,8 +457,14 @@ function spawnRow(z){
    return;
  }
  if(r<.315){const kinds=['magnet','shield','boost'];ents.push({type:kinds[Math.floor(rnd(0,3))],lane:Math.floor(rnd(-1,2)),z:z,y:.75,taken:false});return;}
+ if(r>=.375&&r<.44&&dist>180){
+   const l=Math.floor(rnd(-1,2));
+   ents.push({type:'gate',lane:l,z:z,y:0,taken:false,passed:false});
+   for(let i=0;i<4;i++)ents.push({type:'coin',lane:l,z:z-4.5+i*3,y:.55,taken:false});
+   return;
+ }
  const lanes=[-1,0,1].sort(()=>Math.random()-.5);
- const count=Math.random()<.45?2:1;
+ const count=Math.random()<clamp(.38+dist/2600,.38,.72)?2:1; // difficulty dheere dheere badhti hai
  let blocks=0;
  for(let i=0;i<count;i++){
    let kind=['barrier','banner','block','cone','barrel'][Math.floor(rnd(0,5))];
@@ -517,6 +525,9 @@ function update(dt){
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;$('combo').style.opacity=0;}}
  if(invuln>0)invuln-=dt;
  if(fever>0){fever-=dt;if(fever<=0)showCombo();}
+ if(mode==='endless'){const ti=Math.floor(dist/800)%THEMES.length;
+   if(lastThemeIdx>=0&&ti!==lastThemeIdx&&dist>10){toast('🌆 Naya area: '+THEMES[ti].name+'!');floater('⚡ Speed badh gayi!','#a5f3fc');sfx.power();confetti();}
+   lastThemeIdx=ti;}
  const mile=Math.floor(dist/500);if(mile>lastMile&&dist>10){lastMile=mile;bonusScore+=25*feverMult();floater('🏁 '+(mile*500)+'m  +'+(25*feverMult()),'#a5f3fc');sfx.power();}
  ambient(dt,curSpeed);
  if(chaseT>0){chaseT-=dt;
@@ -545,14 +556,25 @@ function update(dt){
  }
  if(fever>0)parts.push({kind:'flame',x:rnd(-18,18),y:rnd(0,50),vx:rnd(-30,30),vy:rnd(50,150),life:rnd(.25,.5),t:0,color:'rgba(253,224,71,.9)',r:rnd(4,9)});
  if(padAir>0&&py>.4)parts.push({kind:'flame',x:rnd(-14,14),y:rnd(2,26),vx:rnd(-30,30),vy:rnd(70,170),life:rnd(.2,.4),t:0,color:'rgba(103,232,249,.85)',r:rnd(3,7)});
+ ghostT-=dt;
+ if((boost>0||fever>0||curSpeed>24)&&!reducedMotion&&ghostT<=0){ghostT=.05;
+   ghosts.push({laneX:laneX,py:py,slide:sliding>0,t:0});if(ghosts.length>9)ghosts.shift();}
+ for(const g of ghosts)g.t+=dt;ghosts=ghosts.filter(g=>g.t<.32);
  if(boost>0)for(let i=0;i<2;i++)parts.push({kind:'flame',x:rnd(-15,15),y:rnd(6,42),vx:rnd(-40,40),vy:rnd(60,190),life:rnd(.2,.42),t:0,color:i?'rgba(249,115,22,.85)':'rgba(253,224,71,.9)',r:rnd(5,11)});
  while(spawnZ<dist+74){spawnRow(Math.max(20,spawnZ-dist));spawnZ+=clamp(rnd(16,24)-Math.min(6,dist/520)+curSpeed*.13,15,30);}
  for(const e of ents){
-   e.z-=(curSpeed+(e.type==='barrel'?5.5:0))*dt;
+   e.z-=(curSpeed+(e.type==='barrel'?5.5+Math.min(3,dist/900):0))*dt;
    if(e.type==='barrel')e.spin+=dt*7.5;
    if(e.taken)continue;
    const sameLane=Math.abs(e.lane-laneX)<.55;
-   if(e.type==='pad'){
+   if(e.type==='gate'){
+     if(!e.passed&&e.z<.6&&e.z>-.6){e.passed=true;
+       if(Math.abs(e.lane-laneX)<.55){gatesRun++;save.gates++;persist();
+         const gb=60*mult()*feverMult();bonusScore+=gb;coins+=3;
+         floater('⭐ BONUS GATE +'+gb,'#fde047');toast('⭐ BONUS GATE! +'+gb);
+         sfx.gem();buzz([40,30,70]);burst(e.lane-laneX,1.5,'#fde047',26);addCombo(4);checkAch();}
+     }
+   }else if(e.type==='pad'){
      if(sameLane&&e.z<.8&&e.z>-.8&&py<.35&&!e.passed){e.passed=true;vy=12.2;sliding=0;padAir=1;invuln=Math.max(invuln,1.15);sfx.spring();buzz(45);ring('#22d3ee');floater('🚀 FLY!','#67e8f9');bonusScore+=10*feverMult();}
    }else if(['coin','gem','magnet','shield','boost'].includes(e.type)){
      if(magnet>0&&e.type==='coin'&&e.z<10+upgLvl('magnet')*3.5&&e.z>-1){e.lane=lerp(e.lane,laneX,dt*7.5);e.y=lerp(e.y,.6+py,dt*7.5);}
@@ -598,7 +620,9 @@ function updateHint(){
  if(dist<460){const near=ents.filter(e=>!e.taken&&e.z>7&&e.z<21&&Math.abs(e.lane-laneX)<.55&&['barrier','banner','block','cone','barrel'].includes(e.type)).sort((a,b)=>a.z-b.z)[0];
    if(near)txt=near.type==='banner'?'▼ SLIDE!':(near.type==='block'?'◀ ▶ SWITCH LANE!':'▲ JUMP!');
    const pad=ents.filter(e=>!e.taken&&!e.passed&&e.type==='pad'&&e.z>6&&e.z<24&&Math.abs(e.lane-laneX)<.55)[0];
-   if(pad)txt='▲▲ JUMP PAD — FLY!';}
+   if(pad)txt='▲▲ JUMP PAD — FLY!';
+   const gate=ents.filter(e=>!e.taken&&!e.passed&&e.type==='gate'&&e.z>7&&e.z<26)[0];
+   if(gate&&Math.abs(gate.lane-laneX)>=.55)txt='⭐ BONUS GATE — us lane me jao!';}
  h.textContent=txt;h.style.opacity=txt?1:0;
 }
 function crash(){crashed=true;caughtByVan=chaseT>0;buzz(230);shake=reducedMotion?0:21;flash=.55;hitStop=.09;sfx.crash();burst(0,1,'#f87171',32);state='dying';setTimeout(()=>finish(false),700);}
@@ -633,7 +657,7 @@ function finish(won){
   '<div class="stat"><div class="v">🪙 '+coins+'</div><div class="k">Coins</div></div>'+
   '<div class="stat"><div class="v">⭐ '+score+'</div><div class="k">Score</div></div>'+
   '<div class="stat"><div class="v">⭐ '+save.best+'</div><div class="k">Best</div></div></div>'+
-  (gems>0||nearCount>0?'<div class="small">💎 Gems '+gems+' &nbsp;•&nbsp; 😲 Near misses '+nearCount+'</div>':'')+
+  (gems>0||nearCount>0||gatesRun>0?'<div class="small">💎 Gems '+gems+' &nbsp;•&nbsp; 😲 Near misses '+nearCount+(gatesRun>0?' &nbsp;•&nbsp; ⭐ Gates '+gatesRun:'')+'</div>':'')+
   (mode==='mission'&&!won?'<div class="small">Goal '+MISSIONS[missionIdx].target+'m — sirf '+(MISSIONS[missionIdx].target-Math.floor(dist))+'m bacha tha. Ek aur try! 💪</div>':'');
  $('bNext').style.display=(won&&mode==='mission'&&missionIdx<9)?'':'none';
  if(mode==='daily')$('overStats').innerHTML+='<div class="small">📅 Aaj ka best ⭐ '+save.dailyBest+' &nbsp;•&nbsp; 🔥 Streak '+save.streak+' din</div>';
@@ -726,6 +750,7 @@ function draw(t){
  const sorted=[...ents].sort((a,b)=>b.z-a.z);
  for(const e of sorted)if(e.z>.25)drawEnt(e,t,th);
  if(chaseT>0&&(state==='play'||state==='dying'))drawVan(t,th);
+ drawGhosts(th);
  if(state!=='over')drawFox(t,th);
  for(const e of sorted)if(e.z<=.25&&e.z>-1.3)drawEnt(e,t,th);
  /* particles */
@@ -1033,7 +1058,33 @@ function drawEnt(e,t,th){
    ctx.restore();return;
  }
  const w=laneW()*.92*u;
- if(e.type==='pad'){
+ if(e.type==='gate'){
+   const gh=H*.30*u,top=p.groundY-gh,pulse=.8+.2*Math.sin(t*6+e.z);
+   shadowBlob(p.x,p.groundY+4,w*.6,7*u,.3);
+   ctx.save();ctx.shadowColor='#f59e0b';ctx.shadowBlur=20*u*pulse;
+   for(const sd of[-1,1]){
+     const px=p.x+sd*w*.5;
+     const pg=ctx.createLinearGradient(px-7*u,0,px+7*u,0);
+     pg.addColorStop(0,'#92400e');pg.addColorStop(.5,'#fde047');pg.addColorStop(1,'#b45309');
+     ctx.fillStyle=pg;rr(px-6*u,top,12*u,gh,5*u);ctx.fill();
+     ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(px,top-4*u,Math.max(2,7*u),0,7);ctx.fill();
+   }
+   const grd=ctx.createLinearGradient(p.x-w*.56,0,p.x+w*.56,0);
+   grd.addColorStop(0,'#b45309');grd.addColorStop(.5,'#fde047');grd.addColorStop(1,'#b45309');
+   ctx.fillStyle=grd;rr(p.x-w*.56,top-13*u,w*1.12,26*u,10*u);ctx.fill();
+   ctx.restore();
+   /* andar chamak */
+   const ig=ctx.createLinearGradient(0,top,0,p.groundY);
+   ig.addColorStop(0,'rgba(253,224,71,.34)');ig.addColorStop(1,'rgba(253,224,71,.05)');
+   ctx.fillStyle=ig;ctx.fillRect(p.x-w*.44,top+13*u,w*.88,gh-13*u);
+   ctx.fillStyle='#431407';ctx.font='1000 '+Math.max(8,16*u)+'px system-ui';
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   if(u>.3)ctx.fillText('⭐ BONUS',p.x,top+1);
+   /* latke sitaare */
+   ctx.fillStyle='#fff7cc';
+   for(let i=0;i<5;i++){const sx=p.x-w*.36+i*w*.18,sy=top+22*u+Math.sin(t*5+i*1.4+e.z)*4*u;
+     ctx.beginPath();ctx.arc(sx,sy,Math.max(1.2,3*u),0,7);ctx.fill();}
+ }else if(e.type==='pad'){
    const ph=H*.028*u,top=p.groundY-ph,pulse=.75+.25*Math.sin(t*7+e.z);
    shadowBlob(p.x,p.groundY+4,w*.58,7*u,.32);
    poly([[p.x-w/2,p.groundY],[p.x+w/2,p.groundY],[p.x+w/2-w*.1,top],[p.x-w/2+w*.1,top]],'#164e63');
@@ -1155,6 +1206,26 @@ function drawEnt(e,t,th){
 }
 
 /* ---------- the fox: layered, shaded, animated ---------- */
+function drawGhosts(th){
+ if(!ghosts.length||state==='over')return;
+ const u=clamp(Math.min(W,H)/425,.74,1.34);
+ for(const g of ghosts){
+   const k=1-g.t/.32;if(k<=0)continue;
+   const p=project(g.laneX,0,g.py);
+   const fh=(g.slide?H*.085:H*.19)*u,fw=laneW()*.42*u;
+   ctx.save();ctx.globalAlpha=k*.34;
+   ctx.fillStyle=fever>0?'#f59e0b':(boost>0?'#fb923c':'#67e8f9');
+   ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=18*u;
+   ctx.beginPath();ctx.ellipse(p.x,p.groundY-fh*.52,fw*.5,fh*.52,0,0,7);ctx.fill();       // body
+   ctx.beginPath();ctx.ellipse(p.x,p.groundY-fh*.98,fw*.34,fh*.3,0,0,7);ctx.fill();        // head
+   for(const sd of[-1,1]){ctx.beginPath();                                                  // ears
+     ctx.moveTo(p.x+sd*fw*.3,p.groundY-fh*1.14);ctx.lineTo(p.x+sd*fw*.12,p.groundY-fh*1.02);
+     ctx.lineTo(p.x+sd*fw*.38,p.groundY-fh*.94);ctx.closePath();ctx.fill();}
+   ctx.beginPath();ctx.ellipse(p.x-fw*.52,p.groundY-fh*.34,fw*.2,fh*.34,.5,0,7);ctx.fill(); // tail
+   ctx.restore();
+ }
+ ctx.globalAlpha=1;
+}
 function drawVan(t,th){
  const prog=1-chaseT/9; // 0..1
  const close=Math.sin(Math.min(1,prog)*Math.PI); // aati hai, paas, phir peeche
