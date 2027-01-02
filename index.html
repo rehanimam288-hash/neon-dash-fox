@@ -99,7 +99,7 @@ h2{font-size:clamp(30px,7.5vw,48px);font-weight:1000;text-shadow:0 4px 0 rgba(60
   <div class="glass menuCard">
     <button class="btn" id="bPlay">▶ &nbsp;PLAY</button>
     <div class="row" style="margin-top:14px"><button class="btn2" id="bLevels">🗺️ Missions</button><button class="btn2" id="bEndless">♾️ Endless</button><button class="btn2" id="bDaily">📅 Daily</button><button class="btn2" id="bShop">🛒 Shop</button><button class="btn2" id="bTrophy">🏆 Trophy</button><button class="btn2" id="bSound2">🔊 Sound</button></div>
-    <div class="how"><b>◀ ▶</b> switch lane &nbsp;•&nbsp; <b>▲ / Space</b> jump &nbsp;•&nbsp; <b>▼</b> slide<br>Phone: <b>swipe</b> or tap buttons. Near-miss = bonus ⭐. Grab 🧲 🛡️ 🚀 💎<br>Chain coins + near-misses for a <b>COMBO ×5</b> 🔥<br>Hit a glowing <b>▲▲ JUMP PAD</b> to fly! Combo 24 = <b>🔥 FEVER ×2 bonus</b><br>🚐 <b>FOX PATROL van</b> peeche padegi — 9 second bach ke dikhao, +100 bonus!<br>⭐ Sunehre <b>BONUS GATE</b> ke beech se niklo — bada bonus + combo!<br>🦊 Barrier ke <b>upar se koodo</b> / banner ke <b>neeche slide</b> karo = <b>STYLE bonus!</b><br>🌉 <b>NEON BRIDGE</b> aayega — paani ke upar daudo, paar karne par <b>+40 bonus!</b></div>
+    <div class="how"><b>◀ ▶</b> switch lane &nbsp;•&nbsp; <b>▲ / Space</b> jump &nbsp;•&nbsp; <b>▼</b> slide<br>Phone: <b>swipe</b> or tap buttons. Near-miss = bonus ⭐. Grab 🧲 🛡️ 🚀 💎<br>Chain coins + near-misses for a <b>COMBO ×5</b> 🔥<br>Hit a glowing <b>▲▲ JUMP PAD</b> to fly! Combo 24 = <b>🔥 FEVER ×2 bonus</b><br>🚐 <b>FOX PATROL van</b> peeche padegi — 9 second bach ke dikhao, +100 bonus!<br>⭐ Sunehre <b>BONUS GATE</b> ke beech se niklo — bada bonus + combo!<br>🦊 Barrier ke <b>upar se koodo</b> / banner ke <b>neeche slide</b> karo = <b>STYLE bonus!</b><br>🌉 <b>NEON BRIDGE</b> aayega — paani ke upar daudo, paar karne par <b>+40 bonus!</b><br>🌀 Hawa me <b>▲ phir se dabao</b> = <b>DOUBLE JUMP FLIP!</b> Upar wale coin pakdo!</div>
     <div class="chips" id="bestLine"></div>
     <div class="skinrow" id="skins"></div>
   </div>
@@ -165,7 +165,7 @@ function rgba(hex,a){const c=hexRgb(hex);return'rgba('+c[0]+','+c[1]+','+c[2]+',
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 
 /* ---------- save ---------- */
-let save={best:0,bestDist:0,unlocked:1,stars:{},coins:0,skin:0,sound:true,owned:[0],dailyDay:'',dailyBest:0,streak:0,lastDay:'',upg:{magnet:0,boost:0,shield:0,coin:0},ach:{},runs:[],totalCoins:0,escapes:0,gates:0,style:0,bridges:0};
+let save={best:0,bestDist:0,unlocked:1,stars:{},coins:0,skin:0,sound:true,owned:[0],dailyDay:'',dailyBest:0,streak:0,lastDay:'',upg:{magnet:0,boost:0,shield:0,coin:0},ach:{},runs:[],totalCoins:0,escapes:0,gates:0,style:0,bridges:0,flips:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('neonDashFox')||'{}'));}catch(e){}
 if(!Array.isArray(save.owned))save.owned=[0];
 if(!save.owned.includes(save.skin))save.owned.push(save.skin);
@@ -173,7 +173,7 @@ if(!save.upg||typeof save.upg!=='object')save.upg={};
 for(const k of['magnet','boost','shield','coin'])save.upg[k]=Math.max(0,Math.min(3,save.upg[k]|0));
 if(!save.ach||typeof save.ach!=='object')save.ach={};
 if(!Array.isArray(save.runs))save.runs=[];
-save.totalCoins=save.totalCoins|0;save.escapes=save.escapes|0;save.gates=save.gates|0;save.style=save.style|0;save.bridges=save.bridges|0;
+save.totalCoins=save.totalCoins|0;save.escapes=save.escapes|0;save.gates=save.gates|0;save.style=save.style|0;save.bridges=save.bridges|0;save.flips=save.flips|0;
 function persist(){try{localStorage.setItem('neonDashFox',JSON.stringify(save));}catch(e){}}
 
 /* ---------- themes / missions / skins ---------- */
@@ -285,6 +285,7 @@ const sfx={
  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.34,'triangle',.15,0,AC?AC.currentTime+i*.12:0));},
  near(){noise(.16,.1,'bandpass',900,2600);tone(1180,.1,'sine',.06,1700);},
  click(){tone(760,.07,'triangle',.09,980);},
+ flip(){tone(520,.3,'sine',.13,1560);noise(.26,.06,'bandpass',900,3400);tone(2093,.16,'triangle',.07,0,AC?AC.currentTime+.16:0);},
  spring(){tone(220,.34,'sine',.16,1180);noise(.28,.07,'bandpass',600,3200);tone(1568,.22,'triangle',.09,0,AC?AC.currentTime+.14:0);}
 };
 /* music: Am – F – C – G, eighth-note scheduler, intensity follows speed */
@@ -334,6 +335,7 @@ let chaseT=0,chaseNext=120,chaseCount=0,caughtByVan=false;
 let gatesRun=0,lastThemeIdx=-1,ghosts=[],ghostT=0;
 let styleRun=0,magnetMax=0,boostMax=0;
 let bridgesRun=0,wasBridge=false;
+let airJumps=0,flipT=0,flipsRun=0; // double-jump flip: hawa me ek aur kood
 /* Neon Bridge: 280m se, har 620m par 150m lamba pul */
 function bridgeAt(d){return d>=280&&((d-280)%620)<150;}
 const ACH=[
@@ -349,7 +351,8 @@ const ACH=[
  {id:'rich',ic:'💰',name:'Ameer Fox',desc:'Bank me 1000 coins jama karo',test:()=>save.coins>=1000},
  {id:'gate10',ic:'⭐',name:'Gate Master',desc:'Kul 10 Bonus Gate paar karo',test:()=>save.gates>=10},
  {id:'style25',ic:'🦊',name:'Style Star',desc:'Kul 25 STYLE tricks (jump/slide)',test:()=>save.style>=25},
- {id:'bridge3',ic:'🌉',name:'Bridge Runner',desc:'Kul 3 Neon Bridge paar karo',test:()=>save.bridges>=3}];
+ {id:'bridge3',ic:'🌉',name:'Bridge Runner',desc:'Kul 3 Neon Bridge paar karo',test:()=>save.bridges>=3},
+ {id:'flip20',ic:'🌀',name:'Flip Master',desc:'Kul 20 double-jump flip karo',test:()=>save.flips>=20}];
 function checkAch(){
  for(const a of ACH){if(!save.ach[a.id]&&a.test()){save.ach[a.id]=1;persist();
    toast('🏆 Trophy: '+a.name+'!');floater('🏆 '+a.name,'#fde047');sfx.win();buzz([40,30,40]);confetti();}}
@@ -379,7 +382,7 @@ function theme(){if(mode==='daily')return THEMES[dailyMission().theme];return TH
 function startGame(m,idx){
  mode=m;if(idx!==undefined)missionIdx=idx;
  lane=0;laneX=0;camX=0;py=0;vy=0;sliding=0;dist=0;coins=0;score=0;ents=[];parts=[];floaters=[];
- magnet=0;boost=0;crashed=false;nearCount=0;shake=0;flash=0;fever=0;lastMile=0;chaseT=0;chaseNext=120;chaseCount=0;caughtByVan=false;gatesRun=0;lastThemeIdx=-1;ghosts=[];ghostT=0;styleRun=0;magnetMax=0;boostMax=0;bridgesRun=0;wasBridge=false;
+ magnet=0;boost=0;crashed=false;nearCount=0;shake=0;flash=0;fever=0;lastMile=0;chaseT=0;chaseNext=120;chaseCount=0;caughtByVan=false;gatesRun=0;lastThemeIdx=-1;ghosts=[];ghostT=0;styleRun=0;magnetMax=0;boostMax=0;bridgesRun=0;wasBridge=false;airJumps=0;flipT=0;flipsRun=0;
  shield=upgLvl('shield')>=1;shieldCharges=upgLvl('shield')>=3?1:0;
  combo=0;comboT=0;bonusScore=0;gems=0;invuln=0;revived=false;newBest=false;countT=2.1;
  speed=mode==='mission'?MISSIONS[missionIdx].speed:(mode==='daily'?dailyMission().speed:14.5);curSpeed=6;spawnZ=30;timeScale=1;slowT=0;hitStop=0;padAir=0;
@@ -400,10 +403,16 @@ function move(dir){
  if(nl!==lane){lane=nl;leanV=dir;sfx.swish();
   if(py<=0.01)for(let i=0;i<5;i++)parts.push({kind:'dust',x:rnd(-8,8)-dir*16,y:rnd(0,6),vx:-dir*rnd(40,110),vy:rnd(-50,-5),life:rnd(.25,.5),t:0,color:'rgba(226,232,240,.75)',r:rnd(2,4.5)});}
 }
-function doJump(){vy=9.4;sliding=0;sfx.jump();ring('#fde68a');}
+function doJump(){vy=9.4;sliding=0;airJumps=0;sfx.jump();ring('#fde68a');}
 function jump(){
  if(state!=='play')return;
- if(py<=0.01)doJump();else buffer={act:'jump',t:nowT};
+ if(py<=0.01)doJump();
+ else if(airJumps<1&&py>0.22){ /* DOUBLE JUMP: hawa me flip */
+   airJumps++;flipsRun++;save.flips++;persist();vy=8.7;sliding=0;flipT=0.0001;
+   sfx.flip();buzz(30);ring('#67e8f9');burst(laneX,py+.4,'#67e8f9',12);
+   if(flipsRun===1)floater('🌀 FLIP!','#67e8f9');
+   checkAch();}
+ else buffer={act:'jump',t:nowT};
 }
 function slide(){
  if(state!=='play')return;
@@ -469,6 +478,12 @@ function spawnRow(z){
    const l=Math.floor(rnd(-1,2));
    ents.push({type:'gate',lane:l,z:z,y:0,taken:false,passed:false});
    for(let i=0;i<4;i++)ents.push({type:'coin',lane:l,z:z-4.5+i*3,y:.55,taken:false});
+   return;
+ }
+ if(r>=.44&&r<.49&&dist>150){ /* SKY COINS: unchi arc, double-jump flip se milegi */
+   const l=Math.floor(rnd(-1,2));
+   for(let i=0;i<7;i++)ents.push({type:'coin',lane:l,z:z+i*2.4,y:1.75+Math.sin(i/6*Math.PI)*1.05,taken:false});
+   if(Math.random()<.35)ents.push({type:'gem',lane:l,z:z+7.2,y:2.95,taken:false});
    return;
  }
  const lanes=[-1,0,1].sort(()=>Math.random()-.5);
@@ -553,13 +568,14 @@ function update(dt){
  leanV=lerp(leanV,clamp((laneX-prevLaneX)/Math.max(dt,.001)*.16,-1,1),Math.min(1,dt*10));
  if(py>0||vy>0){
    py+=vy*dt;vy-=26*dt;
-   if(py<=0){py=0;vy=0;landT=.24;padAir=0;sfx.land();ring('#cbd5e1');
+   if(py<=0){py=0;vy=0;landT=.24;padAir=0;airJumps=0;flipT=0;sfx.land();ring('#cbd5e1');
      if(buffer.act==='jump'&&nowT-buffer.t<.2){buffer.act='';doJump();}
      else if(sliding>0)burst(laneX,.05,'rgba(226,232,240,.8)',8,'dust');}
  }
  if(sliding>0){sliding-=dt;
    if(py<=0.01&&Math.random()<.65)parts.push({kind:'dust',x:rnd(-20,20),y:rnd(0,8),vx:rnd(-50,50),vy:rnd(-70,-10),life:rnd(.25,.5),t:0,color:'rgba(226,232,240,.7)',r:rnd(2.5,5)});}
  if(landT>0)landT-=dt;
+ if(flipT>0){flipT+=dt/.42;if(flipT>=1)flipT=0;} // flip animation ~0.42s
  if(magnet>0)magnet-=dt;if(boost>0)boost-=dt;
  const prevRun=runT;
  runT+=dt*(6.5+curSpeed*.58);
@@ -589,7 +605,7 @@ function update(dt){
          sfx.gem();buzz([40,30,70]);burst(e.lane-laneX,1.5,'#fde047',26);addCombo(4);checkAch();}
      }
    }else if(e.type==='pad'){
-     if(sameLane&&e.z<.8&&e.z>-.8&&py<.35&&!e.passed){e.passed=true;vy=12.2;sliding=0;padAir=1;invuln=Math.max(invuln,1.15);sfx.spring();buzz(45);ring('#22d3ee');floater('🚀 FLY!','#67e8f9');bonusScore+=10*feverMult();}
+     if(sameLane&&e.z<.8&&e.z>-.8&&py<.35&&!e.passed){e.passed=true;vy=12.2;sliding=0;padAir=1;airJumps=0;invuln=Math.max(invuln,1.15);sfx.spring();buzz(45);ring('#22d3ee');floater('🚀 FLY!','#67e8f9');bonusScore+=10*feverMult();}
    }else if(['coin','gem','magnet','shield','boost'].includes(e.type)){
      if(magnet>0&&e.type==='coin'&&e.z<10+upgLvl('magnet')*3.5&&e.z>-1){e.lane=lerp(e.lane,laneX,dt*7.5);e.y=lerp(e.y,.6+py,dt*7.5);}
      if(sameLane&&e.z<.75&&e.z>-.75&&Math.abs(e.y-(.55+py))<1.08){
@@ -643,7 +659,8 @@ function updateHint(){
    const pad=ents.filter(e=>!e.taken&&!e.passed&&e.type==='pad'&&e.z>6&&e.z<24&&Math.abs(e.lane-laneX)<.55)[0];
    if(pad)txt='▲▲ JUMP PAD — FLY!';
    const gate=ents.filter(e=>!e.taken&&!e.passed&&e.type==='gate'&&e.z>7&&e.z<26)[0];
-   if(gate&&Math.abs(gate.lane-laneX)>=.55)txt='⭐ BONUS GATE — us lane me jao!';}
+   if(gate&&Math.abs(gate.lane-laneX)>=.55)txt='⭐ BONUS GATE — us lane me jao!';
+   if(py>.45&&airJumps===0)txt='▲ PHIR SE — DOUBLE JUMP FLIP! 🌀';}
  h.textContent=txt;h.style.opacity=txt?1:0;
 }
 function crash(){crashed=true;caughtByVan=chaseT>0;buzz(230);shake=reducedMotion?0:21;flash=.55;hitStop=.09;sfx.crash();burst(0,1,'#f87171',32);state='dying';setTimeout(()=>finish(false),700);}
@@ -678,7 +695,7 @@ function finish(won){
   '<div class="stat"><div class="v">🪙 '+coins+'</div><div class="k">Coins</div></div>'+
   '<div class="stat"><div class="v">⭐ '+score+'</div><div class="k">Score</div></div>'+
   '<div class="stat"><div class="v">⭐ '+save.best+'</div><div class="k">Best</div></div></div>'+
-  (gems>0||nearCount>0||gatesRun>0||styleRun>0||bridgesRun>0?'<div class="small">💎 Gems '+gems+' &nbsp;•&nbsp; 😲 Near misses '+nearCount+(gatesRun>0?' &nbsp;•&nbsp; ⭐ Gates '+gatesRun:'')+(styleRun>0?' &nbsp;•&nbsp; 🦊 Style '+styleRun:'')+(bridgesRun>0?' &nbsp;•&nbsp; 🌉 Bridges '+bridgesRun:'')+'</div>':'')+
+  (gems>0||nearCount>0||gatesRun>0||styleRun>0||bridgesRun>0||flipsRun>0?'<div class="small">💎 Gems '+gems+' &nbsp;•&nbsp; 😲 Near misses '+nearCount+(gatesRun>0?' &nbsp;•&nbsp; ⭐ Gates '+gatesRun:'')+(styleRun>0?' &nbsp;•&nbsp; 🦊 Style '+styleRun:'')+(bridgesRun>0?' &nbsp;•&nbsp; 🌉 Bridges '+bridgesRun:'')+(flipsRun>0?' &nbsp;•&nbsp; 🌀 Flips '+flipsRun:'')+'</div>':'')+
   (mode==='mission'&&!won?'<div class="small">Goal '+MISSIONS[missionIdx].target+'m — sirf '+(MISSIONS[missionIdx].target-Math.floor(dist))+'m bacha tha. Ek aur try! 💪</div>':'');
  $('bNext').style.display=(won&&mode==='mission'&&missionIdx<9)?'':'none';
  if(mode==='daily')$('overStats').innerHTML+='<div class="small">📅 Aaj ka best ⭐ '+save.dailyBest+' &nbsp;•&nbsp; 🔥 Streak '+save.streak+' din</div>';
@@ -764,6 +781,21 @@ function draw(t){
    ctx.fillStyle=rgba(th.win,.5);
    for(let wy=0;wy<4;wy++)if(hash(i*17+wy*5)>.45)ctx.fillRect(i*bw-sOff+bw*.16,hz-bh+bh*(.15+wy*.2),bw*.14,bh*.09);
    ctx.fillStyle=mix(th.bld2,th.fog,.18);}
+ /* monorail: har ~18s me ek train skyline ke peeche se guzarti hai */
+ if(!reducedMotion){const cyc=Math.floor(t/18),ph=(t%18)/18,dir=cyc%2?1:-1;
+   const tx2=dir>0?-380+ph*(W+760):W+380-ph*(W+760),ty2=hz-H*.315,th2=clamp(H*.045,26,44);
+   ctx.strokeStyle='rgba(20,12,50,.55)';ctx.lineWidth=5;
+   ctx.beginPath();ctx.moveTo(0,ty2+th2+7);ctx.lineTo(W,ty2+th2+7);ctx.stroke();
+   ctx.fillStyle='rgba(20,12,50,.45)';
+   for(let px2=30;px2<W;px2+=130)ctx.fillRect(px2,ty2+th2+7,7,hz-ty2-th2-7);
+   for(let car=0;car<4;car++){const cx2=tx2-dir*car*(th2*3.1+8);
+     const cg2=ctx.createLinearGradient(0,ty2,0,ty2+th2);
+     cg2.addColorStop(0,'#e2e8f0');cg2.addColorStop(.5,th.glow);cg2.addColorStop(1,'#1e1b4b');
+     ctx.fillStyle=cg2;rr(cx2-th2*1.55,ty2,th2*3.1,th2,th2*.32);ctx.fill();
+     ctx.fillStyle=rgba(th.win,.95);
+     for(let wn=0;wn<5;wn++)rr(cx2-th2*1.35+wn*th2*.56,ty2+th2*.2,th2*.4,th2*.34,3),ctx.fill();
+     ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(cx2+dir*th2*1.5,ty2+th2*.68,3.2,0,7);ctx.fill();}
+ }
  drawBuildings(t,th,hz);
  drawRoad(t,th,hz);
  drawLamps(t,th);
@@ -1361,6 +1393,8 @@ function drawFox(t,th){
    ctx.fillStyle='rgba(125,211,252,.1)';ctx.beginPath();ctx.arc(x,y-64*u,70*u,0,7);ctx.fill();
  }
  ctx.save();ctx.translate(x,y);
+ if(flipT>0){const fk=flipT<.5?2*flipT*flipT:1-Math.pow(-2*flipT+2,2)/2; // easeInOut
+   ctx.translate(0,-58*u);ctx.rotate(-fk*Math.PI*2);ctx.translate(0,58*u);}
  ctx.rotate(leanV*.3+(slidingNow?-.16:0));
  ctx.scale(u*(2-squash)*.96,u*squash*(slidingNow?.62:1));
  if(invuln>0&&Math.floor(t*11)%2===0)ctx.globalAlpha=.45;
