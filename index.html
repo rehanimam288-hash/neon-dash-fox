@@ -99,7 +99,7 @@ h2{font-size:clamp(30px,7.5vw,48px);font-weight:1000;text-shadow:0 4px 0 rgba(60
   <div class="glass menuCard">
     <button class="btn" id="bPlay">▶ &nbsp;PLAY</button>
     <div class="row" style="margin-top:14px"><button class="btn2" id="bLevels">🗺️ Missions</button><button class="btn2" id="bEndless">♾️ Endless</button><button class="btn2" id="bDaily">📅 Daily</button><button class="btn2" id="bShop">🛒 Shop</button><button class="btn2" id="bTrophy">🏆 Trophy</button><button class="btn2" id="bSound2">🔊 Sound</button></div>
-    <div class="how"><b>◀ ▶</b> switch lane &nbsp;•&nbsp; <b>▲ / Space</b> jump &nbsp;•&nbsp; <b>▼</b> slide<br>Phone: <b>swipe</b> or tap buttons. Near-miss = bonus ⭐. Grab 🧲 🛡️ 🚀 💎<br>Chain coins + near-misses for a <b>COMBO ×5</b> 🔥<br>Hit a glowing <b>▲▲ JUMP PAD</b> to fly! Combo 24 = <b>🔥 FEVER ×2 bonus</b><br>🚐 <b>FOX PATROL van</b> peeche padegi — 9 second bach ke dikhao, +100 bonus!<br>⭐ Sunehre <b>BONUS GATE</b> ke beech se niklo — bada bonus + combo!<br>🦊 Barrier ke <b>upar se koodo</b> / banner ke <b>neeche slide</b> karo = <b>STYLE bonus!</b></div>
+    <div class="how"><b>◀ ▶</b> switch lane &nbsp;•&nbsp; <b>▲ / Space</b> jump &nbsp;•&nbsp; <b>▼</b> slide<br>Phone: <b>swipe</b> or tap buttons. Near-miss = bonus ⭐. Grab 🧲 🛡️ 🚀 💎<br>Chain coins + near-misses for a <b>COMBO ×5</b> 🔥<br>Hit a glowing <b>▲▲ JUMP PAD</b> to fly! Combo 24 = <b>🔥 FEVER ×2 bonus</b><br>🚐 <b>FOX PATROL van</b> peeche padegi — 9 second bach ke dikhao, +100 bonus!<br>⭐ Sunehre <b>BONUS GATE</b> ke beech se niklo — bada bonus + combo!<br>🦊 Barrier ke <b>upar se koodo</b> / banner ke <b>neeche slide</b> karo = <b>STYLE bonus!</b><br>🌉 <b>NEON BRIDGE</b> aayega — paani ke upar daudo, paar karne par <b>+40 bonus!</b></div>
     <div class="chips" id="bestLine"></div>
     <div class="skinrow" id="skins"></div>
   </div>
@@ -165,7 +165,7 @@ function rgba(hex,a){const c=hexRgb(hex);return'rgba('+c[0]+','+c[1]+','+c[2]+',
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 
 /* ---------- save ---------- */
-let save={best:0,bestDist:0,unlocked:1,stars:{},coins:0,skin:0,sound:true,owned:[0],dailyDay:'',dailyBest:0,streak:0,lastDay:'',upg:{magnet:0,boost:0,shield:0,coin:0},ach:{},runs:[],totalCoins:0,escapes:0,gates:0,style:0};
+let save={best:0,bestDist:0,unlocked:1,stars:{},coins:0,skin:0,sound:true,owned:[0],dailyDay:'',dailyBest:0,streak:0,lastDay:'',upg:{magnet:0,boost:0,shield:0,coin:0},ach:{},runs:[],totalCoins:0,escapes:0,gates:0,style:0,bridges:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('neonDashFox')||'{}'));}catch(e){}
 if(!Array.isArray(save.owned))save.owned=[0];
 if(!save.owned.includes(save.skin))save.owned.push(save.skin);
@@ -173,7 +173,7 @@ if(!save.upg||typeof save.upg!=='object')save.upg={};
 for(const k of['magnet','boost','shield','coin'])save.upg[k]=Math.max(0,Math.min(3,save.upg[k]|0));
 if(!save.ach||typeof save.ach!=='object')save.ach={};
 if(!Array.isArray(save.runs))save.runs=[];
-save.totalCoins=save.totalCoins|0;save.escapes=save.escapes|0;save.gates=save.gates|0;save.style=save.style|0;
+save.totalCoins=save.totalCoins|0;save.escapes=save.escapes|0;save.gates=save.gates|0;save.style=save.style|0;save.bridges=save.bridges|0;
 function persist(){try{localStorage.setItem('neonDashFox',JSON.stringify(save));}catch(e){}}
 
 /* ---------- themes / missions / skins ---------- */
@@ -333,6 +333,9 @@ let dailyTarget=0,padAir=0,fever=0,shieldCharges=0,lastMile=0;
 let chaseT=0,chaseNext=120,chaseCount=0,caughtByVan=false;
 let gatesRun=0,lastThemeIdx=-1,ghosts=[],ghostT=0;
 let styleRun=0,magnetMax=0,boostMax=0;
+let bridgesRun=0,wasBridge=false;
+/* Neon Bridge: 280m se, har 620m par 150m lamba pul */
+function bridgeAt(d){return d>=280&&((d-280)%620)<150;}
 const ACH=[
  {id:'first500',ic:'🏃',name:'Pehli Daud',desc:'Ek run me 500m',test:()=>dist>=500},
  {id:'km1',ic:'🚀',name:'Kilometre Fox',desc:'Ek run me 1000m',test:()=>dist>=1000},
@@ -345,7 +348,8 @@ const ACH=[
  {id:'mission10',ic:'🏆',name:'Mission Master',desc:'Mission 10 clear karo',test:()=>(save.stars[9]||0)>0},
  {id:'rich',ic:'💰',name:'Ameer Fox',desc:'Bank me 1000 coins jama karo',test:()=>save.coins>=1000},
  {id:'gate10',ic:'⭐',name:'Gate Master',desc:'Kul 10 Bonus Gate paar karo',test:()=>save.gates>=10},
- {id:'style25',ic:'🦊',name:'Style Star',desc:'Kul 25 STYLE tricks (jump/slide)',test:()=>save.style>=25}];
+ {id:'style25',ic:'🦊',name:'Style Star',desc:'Kul 25 STYLE tricks (jump/slide)',test:()=>save.style>=25},
+ {id:'bridge3',ic:'🌉',name:'Bridge Runner',desc:'Kul 3 Neon Bridge paar karo',test:()=>save.bridges>=3}];
 function checkAch(){
  for(const a of ACH){if(!save.ach[a.id]&&a.test()){save.ach[a.id]=1;persist();
    toast('🏆 Trophy: '+a.name+'!');floater('🏆 '+a.name,'#fde047');sfx.win();buzz([40,30,40]);confetti();}}
@@ -375,7 +379,7 @@ function theme(){if(mode==='daily')return THEMES[dailyMission().theme];return TH
 function startGame(m,idx){
  mode=m;if(idx!==undefined)missionIdx=idx;
  lane=0;laneX=0;camX=0;py=0;vy=0;sliding=0;dist=0;coins=0;score=0;ents=[];parts=[];floaters=[];
- magnet=0;boost=0;crashed=false;nearCount=0;shake=0;flash=0;fever=0;lastMile=0;chaseT=0;chaseNext=120;chaseCount=0;caughtByVan=false;gatesRun=0;lastThemeIdx=-1;ghosts=[];ghostT=0;styleRun=0;magnetMax=0;boostMax=0;
+ magnet=0;boost=0;crashed=false;nearCount=0;shake=0;flash=0;fever=0;lastMile=0;chaseT=0;chaseNext=120;chaseCount=0;caughtByVan=false;gatesRun=0;lastThemeIdx=-1;ghosts=[];ghostT=0;styleRun=0;magnetMax=0;boostMax=0;bridgesRun=0;wasBridge=false;
  shield=upgLvl('shield')>=1;shieldCharges=upgLvl('shield')>=3?1:0;
  combo=0;comboT=0;bonusScore=0;gems=0;invuln=0;revived=false;newBest=false;countT=2.1;
  speed=mode==='mission'?MISSIONS[missionIdx].speed:(mode==='daily'?dailyMission().speed:14.5);curSpeed=6;spawnZ=30;timeScale=1;slowT=0;hitStop=0;padAir=0;
@@ -534,6 +538,11 @@ function update(dt){
    if(lastThemeIdx>=0&&ti!==lastThemeIdx&&dist>10){toast('🌆 Naya area: '+THEMES[ti].name+'!');floater('⚡ Speed badh gayi!','#a5f3fc');sfx.power();confetti();}
    lastThemeIdx=ti;}
  const mile=Math.floor(dist/500);if(mile>lastMile&&dist>10){lastMile=mile;bonusScore+=25*feverMult();floater('🏁 '+(mile*500)+'m  +'+(25*feverMult()),'#a5f3fc');sfx.power();}
+ const onBridge=bridgeAt(dist);
+ if(onBridge&&!wasBridge){toast('🌉 NEON BRIDGE — paani ke upar daudo!');floater('🌉 BRIDGE!','#67e8f9');sfx.power();buzz([40,30,60]);}
+ else if(!onBridge&&wasBridge&&dist>300){bridgesRun++;save.bridges++;persist();
+   const bb=40*feverMult();bonusScore+=bb;floater('🌉 Bridge paar! +'+bb,'#67e8f9');toast('🎉 Bridge paar! +'+bb);sfx.win();buzz([50,30,80]);confetti();checkAch();}
+ wasBridge=onBridge;
  ambient(dt,curSpeed);
  if(chaseT>0){chaseT-=dt;
    if(chaseT<=0){chaseT=0;save.escapes++;bonusScore+=100*feverMult();floater('🚐 Van peeche reh gayi! +'+(100*feverMult()),'#a5f3fc');toast('🎉 Van se bach gaye! +100');sfx.win();buzz([50,30,90]);confetti();checkAch();}}
@@ -669,7 +678,7 @@ function finish(won){
   '<div class="stat"><div class="v">🪙 '+coins+'</div><div class="k">Coins</div></div>'+
   '<div class="stat"><div class="v">⭐ '+score+'</div><div class="k">Score</div></div>'+
   '<div class="stat"><div class="v">⭐ '+save.best+'</div><div class="k">Best</div></div></div>'+
-  (gems>0||nearCount>0||gatesRun>0||styleRun>0?'<div class="small">💎 Gems '+gems+' &nbsp;•&nbsp; 😲 Near misses '+nearCount+(gatesRun>0?' &nbsp;•&nbsp; ⭐ Gates '+gatesRun:'')+(styleRun>0?' &nbsp;•&nbsp; 🦊 Style '+styleRun:'')+'</div>':'')+
+  (gems>0||nearCount>0||gatesRun>0||styleRun>0||bridgesRun>0?'<div class="small">💎 Gems '+gems+' &nbsp;•&nbsp; 😲 Near misses '+nearCount+(gatesRun>0?' &nbsp;•&nbsp; ⭐ Gates '+gatesRun:'')+(styleRun>0?' &nbsp;•&nbsp; 🦊 Style '+styleRun:'')+(bridgesRun>0?' &nbsp;•&nbsp; 🌉 Bridges '+bridgesRun:'')+'</div>':'')+
   (mode==='mission'&&!won?'<div class="small">Goal '+MISSIONS[missionIdx].target+'m — sirf '+(MISSIONS[missionIdx].target-Math.floor(dist))+'m bacha tha. Ek aur try! 💪</div>':'');
  $('bNext').style.display=(won&&mode==='mission'&&missionIdx<9)?'':'none';
  if(mode==='daily')$('overStats').innerHTML+='<div class="small">📅 Aaj ka best ⭐ '+save.dailyBest+' &nbsp;•&nbsp; 🔥 Streak '+save.streak+' din</div>';
@@ -685,7 +694,7 @@ function togglePause(){
 
 /* ---------- drawing ---------- */
 function laneW(){return clamp(Math.min(W*.30,(W/2-56)/.62),72,218);}
-function horizonY(){return H*.405-py*H*.018+(state==='menu'?Math.sin(menuT*.8)*4:0);}
+function horizonY(){return H*.405-py*H*.018+(landT>0?landT*34:0)+(state==='menu'?Math.sin(menuT*.8)*4:0);}
 function project(lanePos,z,y){
  const s=8.5/(8.5+Math.max(z,-3)+1.4);
  const u=s/.859; // 1 at player plane
@@ -862,6 +871,7 @@ const SIGNS=['NEON','FOX','24H','DASH','★','ZIP'];
 function drawBuildings(t,th,hz){
  const sorted=[...buildings].sort((a,b)=>b.z-a.z);
  for(const b of sorted){
+   if(bridgeAt(dist+b.z))continue; // pul par building nahi
    const p=project(b.side*2.42,b.z,0);
    if(p.groundY<hz+2)continue;
    const bw=laneW()*1.18*p.u*b.w,bh=H*.6*p.u*b.h;
@@ -923,6 +933,12 @@ function drawRoad(t,th,hz){
  /* side ground: textured bands rushing past */
  for(const sd of[-1,1])for(let z=-4-(dist%6),i=0;z<88;z+=6,i++){
    const seg=Math.floor((dist+z)/6);
+   if(bridgeAt(dist+z+3)){ /* pul ke neeche chamakta paani */
+     roadQuad(sd*1.58,sd*9,z,z+6,seg%2?'#0b3b5e':'#0a3352');
+     for(let k=0;k<4;k++){const p=project(sd*(2.1+hash(seg*19+k)*4.4),z+hash(seg*23+k)*6,0);
+       if(p.groundY<hz+2)continue;ctx.fillStyle='rgba(103,232,249,'+(0.16+0.3*hash(seg+k*3))+')';
+       ctx.beginPath();ctx.ellipse(p.x,p.groundY,Math.max(1.4,13*p.u),Math.max(.5,2.4*p.u),0,0,7);ctx.fill();}
+     continue;}
    roadQuad(sd*2.5,sd*7,z,z+6,mix(th.road,seg%2?'#ffffff':'#000000',seg%2?.07:.16));
    for(let k=0;k<3;k++){const p=project(sd*(2.9+hash(seg*11+k)*2.6),z+hash(seg*17+k)*6,0);
      if(p.groundY<hz+2)continue;ctx.fillStyle=rgba(th.glow,.16);
@@ -930,9 +946,9 @@ function drawRoad(t,th,hz){
  }
  /* sidewalk strips with moving tile seams */
  for(const sd of[-1,1]){
-   roadQuad(sd*1.58,sd*2.5,-3,88,mix(th.road,'#ffffff',.16));
+   for(let z=-3;z<88;z+=3){if(!bridgeAt(dist+z+1.5))roadQuad(sd*1.58,sd*2.5,z,z+3,mix(th.road,'#ffffff',.16));}
    for(let z=2-(dist%4);z<88;z+=4){
-     if(z<-2)continue;
+     if(z<-2||bridgeAt(dist+z))continue;
      const a=project(sd*1.58,z,0),b=project(sd*2.5,z,0);
      ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=Math.max(1,2.2*a.u);
      ctx.beginPath();ctx.moveTo(a.x,a.groundY);ctx.lineTo(b.x,b.groundY);ctx.stroke();
@@ -974,6 +990,22 @@ function drawRoad(t,th,hz){
      ctx.beginPath();ctx.arc(p.x,p.groundY-16*p.u,Math.max(1.2,3.4*p.u),0,7);ctx.fill();ctx.shadowBlur=0;
    }
  }
+ /* bridge rails: chamakti railing + khambe, sirf pul wale hisse par */
+ for(const sd of[-1,1]){
+   for(let z=-3;z<86;z+=3){
+     if(!bridgeAt(dist+z+1.5))continue;
+     const a=project(sd*1.74,z,0),b=project(sd*1.74,z+3,0);
+     const aT=project(sd*1.74,z,.62),bT=project(sd*1.74,z+3,.62);
+     const aM=project(sd*1.74,z,.34),bM=project(sd*1.74,z+3,.34);
+     ctx.strokeStyle='rgba(103,232,249,.95)';ctx.shadowColor='#22d3ee';ctx.shadowBlur=8*a.u;
+     ctx.lineWidth=Math.max(1.2,3.4*a.u);ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(aT.x,aT.y);ctx.lineTo(bT.x,bT.y);ctx.stroke();
+     ctx.lineWidth=Math.max(1,2.2*a.u);
+     ctx.beginPath();ctx.moveTo(aM.x,aM.y);ctx.lineTo(bM.x,bM.y);ctx.stroke();ctx.shadowBlur=0;
+     ctx.fillStyle='#164e63';ctx.fillRect(a.x-2.2*a.u,aT.y,4.4*a.u,a.groundY-aT.y);
+     ctx.fillStyle='#a5f3fc';ctx.beginPath();ctx.arc(a.x,aT.y,Math.max(1.2,3*a.u),0,7);ctx.fill();
+   }
+ }
  /* lane dashes with glow */
  const doff=(dist*1.0)%6;
  for(const lp of[-.5,.5])for(let z=1-doff;z<86;z+=6){
@@ -1003,7 +1035,7 @@ function drawArch(z,th,label){
  if(u>.28)ctx.fillText(label,(l.x+r.x)/2,top.y+1);
 }
 function drawLamps(t,th){
- for(const lp of lamps){ // neon trees in planters
+ for(const lp of lamps){ if(bridgeAt(dist+lp.z+4))continue; // neon trees in planters
    const p=project(lp.side*2.02,lp.z+4,0);
    if(p.groundY<horizonY()+2)continue;
    const th2=H*.17*p.u;
@@ -1019,7 +1051,7 @@ function drawLamps(t,th){
    ctx.fillStyle='rgba(255,255,255,.85)';
    for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(p.x+(hash(lp.z*3+k)-.5)*th2*.7,p.groundY-th2*(.55+hash(lp.z+k*7)*.5),Math.max(1,2.2*p.u),0,7);ctx.fill();}
  }
- for(const lp of[...lamps].sort((a,b)=>b.z-a.z)){
+ for(const lp of[...lamps].sort((a,b)=>b.z-a.z)){ if(bridgeAt(dist+lp.z))continue;
    const p=project(lp.side*1.78,lp.z,0);
    if(p.groundY<horizonY()+2)continue;
    const lh=H*.31*p.u,lw=Math.max(1.4,5*p.u);
